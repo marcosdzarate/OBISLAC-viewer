@@ -1,0 +1,273 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>OBISGap · Gaps de biodiversidad marina LAC</title><link href="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.css" rel="stylesheet"><script src="https://cdnjs.cloudflare.com/ajax/libs/maplibre-gl/4.7.1/maplibre-gl.min.js"></script><link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400;0,9..144,600;1,9..144,400&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet"><style>
+  :root{--ink:#173540;--muted:#5c7581;--faint:#93a8b1;--teal:#0e5c6b;--tealsoft:#1B6E8C;--na:#e7e3da;--line:rgba(70,110,125,.16);--paper:#fbfaf6;}
+  *{box-sizing:border-box;margin:0;padding:0}html,body{height:100%}
+  body{background:var(--paper);color:var(--ink);font-family:'Inter',system-ui,sans-serif;-webkit-font-smoothing:antialiased;overflow:hidden}
+  #map{position:absolute;inset:0}
+  .maplibregl-ctrl-attrib{font-size:9px!important}
+  .head{position:absolute;top:0;left:0;right:0;padding:22px 28px 0;display:flex;justify-content:space-between;align-items:flex-start;pointer-events:none;gap:20px;z-index:3}
+  .head>div:first-child{background:rgba(251,250,246,.82);border-radius:12px;padding:12px 16px;backdrop-filter:blur(3px)}
+  .eyebrow{font-family:'JetBrains Mono',monospace;font-size:.62rem;letter-spacing:.24em;text-transform:uppercase;color:var(--tealsoft)}
+  h1{font-family:'Fraunces',serif;font-weight:600;font-size:clamp(1.3rem,3vw,2rem);line-height:1.04;margin:.2rem 0 .26rem;color:var(--ink)}
+  .sub{max-width:44ch;font-size:.79rem;line-height:1.4;color:var(--muted)}
+  .metodo{pointer-events:auto;display:inline-block;margin-top:6px;font-family:'JetBrains Mono',monospace;font-size:.63rem;color:var(--tealsoft);text-decoration:none;border-bottom:1px dotted var(--tealsoft)}
+  .stats{text-align:right;font-family:'JetBrains Mono',monospace;flex-shrink:0;background:rgba(251,250,246,.82);border-radius:12px;padding:10px 14px;backdrop-filter:blur(3px);position:relative;z-index:12}
+  .stats .big{font-size:1.7rem;color:var(--teal);font-weight:700}
+  .stats .lbl{font-size:.56rem;letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-top:2px}
+  .noteflag{display:inline-block;margin-top:6px;color:var(--teal);font-weight:600;background:rgba(14,92,107,.08);border:1px solid rgba(14,92,107,.22);border-radius:8px;padding:5px 9px;font-size:.78rem}
+  .statinfo{pointer-events:auto;cursor:help;display:inline-block;margin-top:5px;font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--tealsoft);border-bottom:1px dotted var(--tealsoft)}
+  .htip2{position:relative}
+  .htip2[data-help]:hover::after{content:attr(data-help);position:absolute;top:calc(100% + 9px);right:0;z-index:50;width:300px;white-space:normal;text-align:left;background:rgba(23,53,64,.98);color:#eef7f9;font-family:'Inter',sans-serif;font-size:.72rem;line-height:1.45;font-weight:400;padding:11px 13px;border-radius:9px;box-shadow:0 8px 24px rgba(20,40,50,.35);pointer-events:none}
+  .zoombar{position:absolute;bottom:112px;right:16px;z-index:7;display:flex;flex-direction:column;gap:5px}
+  .zb{width:33px;height:33px;border-radius:7px;border:1px solid var(--line);background:rgba(255,255,255,.9);font-family:'JetBrains Mono',monospace;font-size:1rem;color:var(--ink);cursor:pointer;display:flex;align-items:center;justify-content:center}
+  .zb:hover{border-color:var(--tealsoft);color:var(--tealsoft)}.zb.r{font-size:.55rem}
+  .loading{position:absolute;top:20px;left:50%;transform:translateX(-50%);z-index:8;font-family:'JetBrains Mono',monospace;font-size:.68rem;color:var(--tealsoft);background:rgba(255,255,255,.94);border:1px solid var(--line);border-radius:20px;padding:7px 16px;display:none;align-items:center;gap:8px}
+  .loading.on{display:flex}.spin{width:12px;height:12px;border:2px solid var(--line);border-top-color:var(--tealsoft);border-radius:50%;animation:sp .7s linear infinite}@keyframes sp{to{transform:rotate(360deg)}}
+  .panel{position:absolute;left:0;right:0;bottom:0;z-index:4;padding:14px 20px 18px;background:linear-gradient(to top,rgba(251,250,246,.97) 55%,rgba(251,250,246,0));display:flex;flex-wrap:wrap;align-items:flex-end;gap:16px}
+  .grp{display:flex;flex-direction:column;gap:6px;padding:10px 14px 9px;border-radius:10px;background:rgba(27,110,140,.07);border:1px solid rgba(27,110,140,.2)}
+  .grp.legend{min-width:180px}.clabel{font-family:'JetBrains Mono',monospace;font-size:.58rem;letter-spacing:.16em;text-transform:uppercase;color:var(--teal)}
+  .tabs{display:flex;gap:5px;flex-wrap:wrap}
+  .tab{font-family:'JetBrains Mono',monospace;font-size:.67rem;color:var(--muted);background:rgba(255,255,255,.8);border:1px solid var(--line);padding:6px 10px;border-radius:6px;cursor:pointer;transition:.13s;white-space:nowrap}
+  .tab:hover{color:var(--ink);border-color:var(--tealsoft)}.tab.on{color:#fff;background:var(--tealsoft);border-color:var(--tealsoft);font-weight:700}.tab.strat.on{background:var(--teal);border-color:var(--teal)}.tab.ov.on{background:var(--teal);border-color:var(--teal);color:#fff}
+  .sep{width:1px;align-self:stretch;background:var(--line);margin:0 3px}
+  .lbar{height:11px;border-radius:3px;border:1px solid var(--line);background:#eee}.lends{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:.6rem;color:var(--muted)}
+  .lmeta{display:flex;flex-direction:column;gap:2px;margin-top:2px}.lrow{display:flex;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:.58rem;color:var(--muted)}
+  .sw{width:11px;height:11px;border-radius:3px;background:var(--na);border:1px solid var(--line);flex-shrink:0}
+  .htip[data-help]:hover::after{content:attr(data-help);position:absolute;bottom:calc(100% + 9px);left:50%;transform:translateX(-50%);z-index:40;width:max-content;max-width:250px;white-space:normal;text-align:left;background:rgba(23,53,64,.98);color:#eef7f9;font-family:'Inter',sans-serif;font-size:.72rem;line-height:1.4;font-weight:400;padding:9px 12px;border-radius:9px;box-shadow:0 8px 24px rgba(20,40,50,.35);pointer-events:none}
+  .htip{position:relative}
+  .tip{position:fixed;z-index:25;pointer-events:none;opacity:0;transition:opacity .1s;background:rgba(255,255,255,.97);border:1px solid var(--line);border-radius:8px;padding:8px 11px;font-family:'JetBrains Mono',monospace;font-size:.67rem;line-height:1.5;color:var(--muted);box-shadow:0 4px 16px rgba(30,60,70,.14);white-space:nowrap;transform:translate(-50%,-118%)}
+  .tip b{color:var(--ink);font-weight:600}.tip .hl{color:var(--tealsoft)}.tip .ov{color:var(--teal)}
+  .welcome{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:24px;background:rgba(15,32,40,.55);backdrop-filter:blur(2px);opacity:0;transition:opacity .35s;pointer-events:none}
+  .welcome.on{opacity:1;pointer-events:auto}
+  .wcard{max-width:440px;background:var(--paper);border-radius:16px;padding:30px;text-align:center;box-shadow:0 24px 60px rgba(15,32,40,.4)}
+  .wcard .we{font-family:'JetBrains Mono',monospace;font-size:.6rem;letter-spacing:.24em;text-transform:uppercase;color:var(--tealsoft)}
+  .wcard h2{font-family:'Fraunces',serif;font-weight:600;font-size:1.7rem;line-height:1.12;margin:.35rem 0 .5rem}
+  .wcard p{font-size:.86rem;line-height:1.55;color:var(--muted);margin-bottom:1.3rem}
+  .wbtns{display:flex;gap:10px;justify-content:center;flex-wrap:wrap}
+  .wbtn{font-family:'JetBrains Mono',monospace;font-size:.72rem;padding:11px 20px;border-radius:9px;cursor:pointer;border:1px solid var(--tealsoft)}
+  .wbtn.primary{background:var(--tealsoft);color:#fff;font-weight:700}.wbtn.ghost{background:transparent;color:var(--tealsoft)}
+  .scrim{position:absolute;inset:0;z-index:28;background:rgba(15,32,40,.62);opacity:0;transition:opacity .3s;pointer-events:none}.scrim.on{opacity:1}
+  .demo-cue{position:absolute;top:92px;left:50%;transform:translateX(-50%);z-index:32;max-width:min(540px,88vw);background:rgba(23,53,64,.97);color:#eef7f9;border-radius:12px;padding:13px 18px;display:none;align-items:center;gap:14px;box-shadow:0 12px 38px rgba(20,40,50,.4)}
+  .demo-cue.on{display:flex}.cue-txt{font-size:.85rem;line-height:1.45}.cue-txt b{color:#8fd3e0}
+  .cue-skip{flex-shrink:0;font-family:'JetBrains Mono',monospace;font-size:.64rem;color:#cfe6ec;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:6px 10px;cursor:pointer}
+  .demo-hi{position:relative;z-index:31;border-radius:10px;padding:8px 10px;margin:-8px -10px;background:#fff;outline:2px solid var(--tealsoft);box-shadow:0 0 0 6px rgba(143,211,224,.9),0 0 26px 10px rgba(143,211,224,.7),0 10px 34px rgba(0,0,0,.45)}
+  .demo-hi .clabel{color:var(--teal)}.demo-hi .tab{background:#fff}.demo-hi .tab.on{background:var(--tealsoft);color:#fff}
+  .help{position:absolute;left:16px;bottom:118px;z-index:7;display:none;align-items:center;gap:6px;font-family:'JetBrains Mono',monospace;font-size:.66rem;color:var(--tealsoft);background:rgba(255,255,255,.92);border:1px solid var(--line);border-radius:20px;padding:7px 13px;cursor:pointer}
+  @media (max-width:820px){.head{padding:12px 12px 0}.sub{display:none}.panel{padding:10px 12px 14px;gap:10px}}
+</style></head><body>
+<div id="map"></div>
+<div class="loading" id="loading"><span class="spin"></span><span id="loadtxt">Cargando&#8230;</span></div>
+<div class="head">
+  <div>
+    <div class="eyebrow">OBISGap</div>
+    <h1 id="title">Gaps de biodiversidad marina &#183; LAC</h1>
+    <p class="sub" id="sub">Mapa de gaps de muestreo y diversidad para Latinoam&#233;rica y el Caribe.</p>
+    <a class="metodo" href="METHODS.html" target="_blank">Acerca de la metodolog&#237;a &#8599;</a>
+  </div>
+  <div class="stats"><div class="big" id="bignum">&nbsp;</div><div class="lbl" id="biglbl">&nbsp;</div>
+    <span class="statinfo htip2" id="statinfo" style="display:none" data-help="Son las celdas H3 (res-4) sin NINGÚN registro de biodiversidad, dentro de las EEZ de LAC más una franja de 500 km de alta mar adyacente (6.234 de 21.239 celdas). Es el promedio de toda la región, no de cada mar. La franja de alta mar adyacente está, en promedio, peor muestreada que las EEZ.">&#9432; c&#243;mo se calcula</span></div>
+</div>
+<div class="zoombar"><button class="zb" id="zin">+</button><button class="zb" id="zout">&#8722;</button><button class="zb r" id="zreset">RESET</button></div>
+<div class="scrim" id="scrim"></div>
+<div class="demo-cue" id="cue"><div class="cue-txt" id="cuetxt"></div><button class="cue-skip" id="cueskip">Saltar &#8250;</button></div>
+<button class="help" id="help">? C&#243;mo funciona</button>
+<div class="panel">
+  <div class="grp"><span class="clabel">1 &#183; Capa de datos</span>
+    <div class="tabs" id="grids">
+      <button class="tab htip" data-g="gaps" data-help="Mapa de dónde falta muestreo: celdas sin ningún registro (gaps), en naranja.">Gaps</button>
+      <button class="tab htip" data-g="div2d" data-help="Diversidad de especies considerando todas las profundidades juntas.">Diversidad 2D</button>
+      <span class="sep"></span>
+      <button class="tab strat htip" data-g="somero" data-help="Aguas someras: 0 a 200 m (plataforma costera).">Somero 0&#8211;200</button>
+      <button class="tab strat htip" data-g="meso" data-help="Zona mesopelágica: 200 a 500 m.">Meso 200&#8211;500</button>
+      <button class="tab strat htip" data-g="profundo" data-help="Mar profundo: 500 a 11.000 m. El estrato con menos datos.">Profundo 500&#8211;11k</button>
+    </div></div>
+  <div class="grp" id="metricbox" style="display:none"><span class="clabel">2 &#183; Métrica (cómo se colorea)</span><div class="tabs" id="metrics"></div></div>
+  <div class="grp legend" id="legendbox" style="display:none"><span class="clabel" id="legname">&#8212;</span>
+    <div id="legcolor"><div class="lbar" id="lbar"></div><div class="lends"><span id="lmin">0</span><span id="lmax">0</span></div></div>
+    <div class="lmeta">
+      <div class="lrow" id="narow"><span class="sw"></span> <span id="nalbl">sin dato</span></div>
+      <div id="leggaps" style="display:none">
+        <div class="lrow"><span class="sw" style="background:#d9622b;opacity:.9"></span> sin explorar (gap)</div>
+        <div class="lrow"><span class="sw" style="background:#cfe1dd"></span> con datos</div></div>
+      <div class="lrow" id="reslbl">&#8212;</div></div></div>
+  <div class="grp"><span class="clabel">3 &#183; Contornos (opcional)</span>
+    <div class="tabs">
+      <button class="tab ov htip" data-o="eez" data-help="Zonas Económicas Exclusivas: el mar de cada país (200 millas).">EEZ</button>
+      <button class="tab ov htip" data-o="meow" data-help="Ecorregiones marinas (MEOW): regiones definidas por su biología.">MEOW</button>
+    </div></div>
+</div>
+<div class="welcome on" id="welcome"><div class="wcard">
+  <div class="we">OBISGap</div><h2>Gaps de biodiversidad marina &#183; LAC</h2>
+  <p>Un mapa interactivo de d&#243;nde el oc&#233;ano de Latinoam&#233;rica y el Caribe est&#225; sin explorar, sobre un fondo con la <b>batimetr&#237;a</b> real (plataformas y fosas).</p>
+  <div class="wbtns"><button class="wbtn primary" id="wstart">&#9655;&nbsp; Ver c&#243;mo funciona</button><button class="wbtn ghost" id="wskip">Explorar por mi cuenta</button></div>
+</div></div>
+<div class="tip" id="tip"></div>
+<script>
+function __boot(){
+if(typeof maplibregl==='undefined'){return setTimeout(__boot,60);}
+const DATA='data/';
+const SOURCES={
+  gaps:    {url:DATA+'gaps_lac_res4.geojson',            res:4, kind:'gaps'},
+  div2d:   {url:DATA+'diversidad_lac_res3.geojson',      res:3, kind:'div'},
+  somero:  {url:DATA+'diversidad_0_200_res2.geojson',    res:2, kind:'div'},
+  meso:    {url:DATA+'diversidad_200_500_res2.geojson',  res:2, kind:'div'},
+  profundo:{url:DATA+'diversidad_500_11000_res2.geojson',res:2, kind:'div'},
+  eez:     {url:DATA+'eez_lac.geojson',                  kind:'overlay'},
+  meow:    {url:DATA+'meow_lac.geojson',                 kind:'overlay'},
+};
+const cache={};let activeGrid=null,activeOverlay=null,metric=null,mapReady=false,hoverCell='';
+const RESAREA={4:'~1.770 km²/celda',3:'~12.400 km²/celda',2:'~86.700 km²/celda'};
+const METRICS_GAPS=[['n_especies','Riqueza'],['n_registros','Registros'],['max_year','Año recie.']];
+const METRICS_DIV=[['Num_Records','Registros'],['Num_Species','Riqueza cruda'],['ES50','ES50'],['Chao1','Chao1'],['ACE','ACE'],['InvSimpson','Inv.Simpson']];
+const LABELS={n_especies:'Riqueza (especies)',n_registros:'Registros',max_year:'Año más reciente',Num_Records:'Registros',Num_Species:'Riqueza cruda (especies)',ES50:'ES50 (esp./50 ind.)',Chao1:'Chao1',ACE:'ACE',InvSimpson:'Inv. Simpson'};
+const GRIDLBL={gaps:'El mapa de lo que falta',div2d:'Diversidad (todas las profundidades)',somero:'Diversidad · Somero (0–200 m)',meso:'Diversidad · Mesopelágico (200–500 m)',profundo:'Diversidad · Profundo (500–11.000 m)'};
+const LAYER_MASK_KIND={gaps:'ocean',div2d:'ocean',somero:'meow',meso:'ocean',profundo:'ocean'};
+function mismatchNote(){
+  if(activeOverlay==='meow'&&LAYER_MASK_KIND[activeGrid]==='ocean')
+    return '<br><span class="noteflag">&#9432; Los contornos MEOW son solo referencia biogeográfica en esta capa: los datos NO están limitados por ellos, sino por EEZ+alta mar (MEOW no cubre esta profundidad).</span>';
+  if(activeOverlay==='eez'&&LAYER_MASK_KIND[activeGrid]==='meow')
+    return '<br><span class="noteflag">&#9432; Los contornos EEZ son solo referencia jurisdiccional en esta capa: los datos están limitados por las ecorregiones MEOW, no por las EEZ.</span>';
+  return '';
+}
+const MASKLBL={gaps:' · dentro de EEZ + 500 km de alta mar adyacente',div2d:' · dentro de EEZ + 500 km de alta mar adyacente (todas las profundidades)',somero:' · dentro de ecorregiones MEOW (biogeográficas, hasta ~200 m)',meso:' · dentro de EEZ + 500 km de alta mar adyacente (MEOW no cubre esta profundidad)',profundo:' · dentro de EEZ + 500 km de alta mar adyacente (MEOW no cubre esta profundidad)'};
+const METRIC_HELP={n_especies:'Especies distintas registradas (riqueza observada, sin corregir).',n_registros:'Registros totales. Refleja el esfuerzo de muestreo.',max_year:'Año del registro más reciente.',Num_Records:'Registros totales. Refleja el esfuerzo de muestreo.',Num_Species:'Especies observadas, sin corregir por esfuerzo.',ES50:'Riqueza esperada comparando todos los sitios con la MISMA cantidad de muestras (50). Corrige el sesgo de esfuerzo.',Chao1:'Estima cuántas especies HAY en total (incluidas las no vistas).',ACE:'Otra estimación del total real de especies.',InvSimpson:'Diversidad que combina cantidad y dominancia de especies.'};
+
+const EMPTY={type:'FeatureCollection',features:[]};
+const map=new maplibregl.Map({container:'map',attributionControl:{compact:true},
+  style:{version:8,glyphs:'https://demotiles.maplibre.org/font/{fontstack}/{range}.pbf',
+    sources:{
+      ocean:{type:'raster',tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Base/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:13,attribution:'Esri, GEBCO, NOAA, National Geographic, Garmin, HERE, y otros colaboradores'},
+      oceanref:{type:'raster',tiles:['https://services.arcgisonline.com/ArcGIS/rest/services/Ocean/World_Ocean_Reference/MapServer/tile/{z}/{y}/{x}'],tileSize:256,maxzoom:13}
+    },
+    layers:[{id:'ocean',type:'raster',source:'ocean'},{id:'oceanref',type:'raster',source:'oceanref'}]},
+  center:[-72,-12],zoom:2.4});
+
+function showLoading(t){document.getElementById('loadtxt').textContent=t||'Cargando…';document.getElementById('loading').classList.add('on');}
+function hideLoading(){document.getElementById('loading').classList.remove('on');}
+async function ensure(key){if(cache[key])return cache[key];const src=SOURCES[key];showLoading('Cargando '+key+'…');
+  try{const r=await fetch(src.url);if(!r.ok)throw new Error('HTTP '+r.status);const gj=await r.json();cache[key]={geojson:gj,res:src.res,kind:src.kind};return cache[key];}
+  catch(e){alert('No pude cargar '+src.url+'\n('+e.message+')');return null;}finally{hideLoading();}}
+
+function activeKind(){return activeGrid?cache[activeGrid].kind:null;}
+function setDefaultMetric(){const list=activeKind()==='gaps'?METRICS_GAPS:METRICS_DIV;const d=activeKind()==='gaps'?'n_especies':'ES50';metric=list.some(m=>m[0]===metric)?metric:d;}
+
+let dom={min:0,max:1,log:true};
+function isLog(m){return !(m==='ES50'||m==='max_year');}
+function ramp(t){t=Math.max(0,Math.min(1,t));const lo=[201,228,222],hi=[13,92,107];return 'rgb('+Math.round(lo[0]+(hi[0]-lo[0])*t)+','+Math.round(lo[1]+(hi[1]-lo[1])*t)+','+Math.round(lo[2]+(hi[2]-lo[2])*t)+')';}
+function norm(v){if(dom.max<=dom.min)return .5;if(dom.log){const l0=Math.log(dom.min+1),l1=Math.log(dom.max+1);return (Math.log(v+1)-l0)/(l1-l0);}return (v-dom.min)/(dom.max-dom.min);}
+
+function colorFeatures(){const ds=cache[activeGrid],gj=ds.geojson,gaps=ds.kind==='gaps';
+  if(!gaps){const vals=gj.features.map(f=>+f.properties[metric]).filter(v=>!isNaN(v)&&v>0);
+    dom={min:vals.length?Math.min.apply(null,vals):0,max:vals.length?Math.max.apply(null,vals):1,log:isLog(metric)};}
+  for(const f of gj.features){const p=f.properties;let c;
+    if(gaps){c=(+p.n_especies===0)?'#d9622b':'#cfe1dd';}
+    else{const v=+p[metric];c=(p[metric]==null||isNaN(v))?'#e7e3da':ramp(norm(v));}
+    p._c=c;if(p.cell==null)p.cell=(f.id!=null?String(f.id):Math.random().toString(36));}
+  map.getSource('grid').setData(gj);
+  map.setPaintProperty('grid-fill','fill-opacity',gaps?0.9:0.86);}
+
+async function selectGrid(key){
+  if(activeGrid===key){activeGrid=null;map.getSource('grid').setData(EMPTY);updateAll();return;}
+  const d=await ensure(key);if(!d)return;activeGrid=key;setDefaultMetric();colorFeatures();
+  fitTo(d.geojson);updateAll();}
+async function toggleOverlay(key){
+  if(activeOverlay===key){activeOverlay=null;map.getSource('overlay').setData(EMPTY);updateAll();return;}
+  const d=await ensure(key);if(!d)return;activeOverlay=key;
+  map.getSource('overlay').setData(d.geojson);
+  map.setPaintProperty('overlay-line','line-color',key==='meow'?'rgba(20,90,80,.85)':'rgba(30,70,90,.8)');
+  updateAll();}
+
+function bounds(gj){let a=1e9,b=1e9,c=-1e9,d=-1e9;const walk=cs=>{for(const x of cs){if(typeof x[0]==='number'){if(x[0]<a)a=x[0];if(x[0]>c)c=x[0];if(x[1]<b)b=x[1];if(x[1]>d)d=x[1];}else walk(x);}};
+  for(const f of gj.features)if(f.geometry)walk(f.geometry.coordinates);return [[a,b],[c,d]];}
+function fitTo(gj){try{map.fitBounds(bounds(gj),{padding:40,duration:600});}catch(e){}}
+
+function updateAll(){
+  document.querySelectorAll('#grids .tab').forEach(b=>b.classList.toggle('on',activeGrid===b.dataset.g));
+  document.querySelectorAll('.tab.ov').forEach(b=>b.classList.toggle('on',activeOverlay===b.dataset.o));
+  const hasGrid=!!activeGrid;
+  document.getElementById('metricbox').style.display=(hasGrid&&activeKind()==='div')?'flex':'none';
+  document.getElementById('legendbox').style.display=hasGrid?'flex':'none';
+  if(hasGrid&&activeKind()==='div'){const cont=document.getElementById('metrics');cont.innerHTML='';
+    for(const [k,lbl] of METRICS_DIV){const btn=document.createElement('button');btn.className='tab htip'+(metric===k?' on':'');btn.textContent=lbl;
+      if(METRIC_HELP[k])btn.setAttribute('data-help',METRIC_HELP[k]);btn.onclick=()=>{metric=k;colorFeatures();updateLegend();updateAll();};cont.appendChild(btn);}}
+  if(hasGrid)updateLegend();updateHeader();}
+function updateLegend(){if(!activeGrid)return;const g=activeKind()==='gaps';
+  document.getElementById('legcolor').style.display=g?'none':'block';
+  document.getElementById('narow').style.display=g?'none':'flex';
+  document.getElementById('leggaps').style.display=g?'block':'none';
+  document.getElementById('legname').textContent=g?'Cobertura':(LABELS[metric]||metric);
+  if(!g){document.getElementById('lmin').textContent=Math.round(dom.min).toLocaleString('es');document.getElementById('lmax').textContent=Math.round(dom.max).toLocaleString('es');
+    const st=[];for(let i=0;i<=6;i++)st.push(ramp(i/6)+' '+(i/6*100)+'%');document.getElementById('lbar').style.background='linear-gradient(to right,'+st.join(',')+')';
+    document.getElementById('nalbl').textContent=(metric==='ES50'?'sin dato / <50 registros':'sin dato');}
+  const d=cache[activeGrid];document.getElementById('reslbl').innerHTML='&#9633; grilla H3 <b>res-'+d.res+'</b> · '+RESAREA[d.res];}
+function updateHeader(){const tt=document.getElementById('title'),sb=document.getElementById('sub'),bn=document.getElementById('bignum'),bl=document.getElementById('biglbl'),si=document.getElementById('statinfo');
+  if(!activeGrid){tt.textContent='Gaps de biodiversidad marina · LAC';sb.textContent='Activá una capa de datos para explorar cobertura, gaps y diversidad.';bn.innerHTML='&nbsp;';bl.innerHTML='&nbsp;';si.style.display='none';return;}
+  tt.textContent=GRIDLBL[activeGrid];const fs=cache[activeGrid].geojson.features;
+  if(activeKind()==='gaps'){const z=fs.filter(f=>+f.properties.n_especies===0).length;sb.innerHTML='Las celdas naranjas son gaps: nadie tomó muestras ahí.'+MASKLBL[activeGrid]+mismatchNote();bn.innerHTML=(100*z/fs.length).toFixed(0)+'<span style="font-size:.5em">%</span>';bl.textContent='del mar de LAC sin explorar';si.style.display='inline-block';}
+  else{const ok=fs.filter(f=>f.properties.ES50!=null&&!isNaN(f.properties.ES50)).length;sb.innerHTML='Riqueza cruda vs ES50 (corregida por esfuerzo). Gris = <50 registros.'+MASKLBL[activeGrid]+mismatchNote();bn.textContent=ok.toLocaleString('es');bl.textContent='celdas con ES50';si.style.display='none';}}
+
+map.on('load',()=>{
+  map.addSource('grid',{type:'geojson',data:EMPTY,promoteId:'cell'});
+  map.addSource('overlay',{type:'geojson',data:EMPTY});
+  map.addLayer({id:'grid-fill',type:'fill',source:'grid',paint:{'fill-color':['coalesce',['get','_c'],'#cccccc'],'fill-opacity':0.86}});
+  map.addLayer({id:'grid-line',type:'line',source:'grid',paint:{
+    'line-color':['case',['boolean',['feature-state','hover'],false],'#122a30','rgba(30,70,80,.28)'],
+    'line-width':['case',['boolean',['feature-state','hover'],false],2,0.4]
+  }});
+  map.addLayer({id:'overlay-line',type:'line',source:'overlay',paint:{'line-color':'rgba(30,70,90,.8)','line-width':1.1}});
+  mapReady=true;
+  map.on('mousemove','grid-fill',e=>{if(!e.features.length){return;}map.getCanvas().style.cursor='crosshair';const f=e.features[0],p=f.properties;
+    const fid=f.id;if(fid!==hoverCell){
+      if(hoverCell!=null)map.setFeatureState({source:'grid',id:hoverCell},{hover:false});
+      hoverCell=fid;map.setFeatureState({source:'grid',id:hoverCell},{hover:true});
+    }
+    const ov=activeOverlay?nameAt(e.lngLat):'';let html='';
+    if(activeKind()==='gaps'){const gap=+p.n_especies===0;html='<b>'+(gap?'GAP · sin registros':'celda')+'</b>'+(ov?'<br><span class="ov">'+ov+'</span>':'')+'<br>riqueza: '+(p.n_especies!=null?p.n_especies:'—')+' · registros: '+(p.n_registros!=null?(+p.n_registros).toLocaleString('es'):'—');}
+    else{const val=(p[metric]==null||isNaN(+p[metric]))?'sin dato':(+p[metric]).toLocaleString('es',{maximumFractionDigits:1});const es=p.ES50!=null&&!isNaN(p.ES50)?(+p.ES50).toFixed(1):'—';
+      html='<b>'+LABELS[metric]+': <span class="hl">'+val+'</span></b>'+(ov?'<br><span class="ov">'+ov+'</span>':'')+'<br>registros: '+(p.Num_Records!=null?(+p.Num_Records).toLocaleString('es'):'—')+' · especies: '+(p.Num_Species!=null?p.Num_Species:'—')+' · ES50: '+es;}
+    const tip=document.getElementById('tip');tip.innerHTML=html;tip.style.left=e.originalEvent.clientX+'px';tip.style.top=e.originalEvent.clientY+'px';tip.style.opacity=1;});
+  map.on('mouseleave','grid-fill',()=>{map.getCanvas().style.cursor='';if(hoverCell!=null){map.setFeatureState({source:'grid',id:hoverCell},{hover:false});hoverCell=null;}document.getElementById('tip').style.opacity=0;});
+  // arranque: precargar gaps detras del overlay de bienvenida
+  selectGrid('gaps');
+});
+function nameAt(lngLat){if(!activeOverlay||!cache[activeOverlay])return '';const fs=map.queryRenderedFeatures(map.project(lngLat),{layers:['overlay-line']});
+  // fallback: buscar por propiedad en el geojson via turf-less point-in-poly simple
+  return '';}
+
+// ---- controles ----
+document.getElementById('zin').onclick=()=>map.zoomIn();
+document.getElementById('zout').onclick=()=>map.zoomOut();
+document.getElementById('zreset').onclick=()=>{if(activeGrid)fitTo(cache[activeGrid].geojson);else map.fitBounds([[-118,-56],[-33,33]],{padding:40});};
+document.getElementById('grids').addEventListener('click',e=>{const b=e.target.closest('.tab');if(b)selectGrid(b.dataset.g);});
+document.querySelectorAll('.tab.ov').forEach(b=>b.onclick=()=>toggleOverlay(b.dataset.o));
+
+// ---- demo ----
+let demoRunning=false,demoStop=false;const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+function cue(t){document.getElementById('cuetxt').innerHTML=t;document.getElementById('cue').classList.add('on');}
+function hideCue(){document.getElementById('cue').classList.remove('on');}
+function scrim(on){document.getElementById('scrim').classList.toggle('on',on);}
+function clearHi(){document.querySelectorAll('.demo-hi').forEach(e=>e.classList.remove('demo-hi'));}
+function hi(sel){clearHi();const el=sel?document.querySelector(sel):null;if(el)el.classList.add('demo-hi');}
+async function ensureShown(k){if(activeGrid!==k)await selectGrid(k);}
+async function runDemo(){if(demoRunning)return;demoRunning=true;demoStop=false;
+  document.getElementById('welcome').classList.remove('on');document.getElementById('help').style.display='none';scrim(true);
+  const S=async(t,ms,s)=>{if(demoStop)throw'stop';hi(s);cue(t);await sleep(ms);};
+  try{await ensureShown('gaps');
+    await S('&#128075; El fondo muestra la <b>batimetría</b> real (plataformas y fosas). En <b>naranja</b>, el mar sin explorar. Arriba, el % total.',5200,'.stats');
+    await S('Abajo activás <b>capas de datos</b>. Veamos la diversidad del <b>mar profundo</b>…',4000,'#grids');
+    if(demoStop)throw'stop';await selectGrid('profundo');
+    await S('En el mar profundo casi todo está gris: apenas hay datos. <b>Ese es el gran gap.</b>',4600,'#legendbox');
+    await S('Cambiá la <b>métrica</b>. <b>ES50</b> corrige el sesgo por esfuerzo de muestreo.',4200,'#metricbox');
+    if(demoStop)throw'stop';await toggleOverlay('meow');
+    await S('Sumá <b>contornos</b> (EEZ o ecorregiones). Pasá el cursor por una celda para ver sus datos.',4600,'.tab.ov');
+    await S('Rueda = <b>zoom</b>, arrastrar = <b>mover</b>. &#161;Listo, explorá vos! &#128640;',4200,null);
+    if(activeOverlay)await toggleOverlay(activeOverlay);await ensureShown('gaps');
+  }catch(e){}clearHi();hideCue();scrim(false);demoRunning=false;document.getElementById('help').style.display='flex';}
+function stopDemo(){if(demoRunning)demoStop=true;}
+document.getElementById('wstart').onclick=()=>runDemo();
+document.getElementById('wskip').onclick=()=>document.getElementById('welcome').classList.remove('on');
+document.getElementById('cueskip').onclick=stopDemo;document.getElementById('help').onclick=()=>runDemo();
+document.querySelector('.panel').addEventListener('pointerdown',stopDemo,true);
+map.on('mousedown',stopDemo);map.on('wheel',stopDemo);
+}
+__boot();
+</script></body></html>
