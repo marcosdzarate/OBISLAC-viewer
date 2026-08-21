@@ -1,0 +1,186 @@
+<!DOCTYPE html><html lang="es"><head><meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OBISGap · Metodología</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{--ink:#173540;--muted:#5c7581;--teal:#0e5c6b;--tealsoft:#1B6E8C;--line:rgba(70,110,125,.16);--paper:#fbfaf6;}
+  *{box-sizing:border-box}body{margin:0;background:var(--paper);color:var(--ink);font-family:'Inter',system-ui,sans-serif;line-height:1.65}
+  .wrap{max-width:820px;margin:0 auto;padding:56px 28px 80px}
+  h1{font-family:'Fraunces',serif;font-weight:600;font-size:2.3rem;line-height:1.1;margin:0 0 .3em}
+  h2{font-family:'Fraunces',serif;font-weight:600;font-size:1.4rem;margin:2em 0 .5em;color:var(--teal);border-bottom:1px solid var(--line);padding-bottom:.25em}
+  h3{font-size:1.05rem;margin:1.4em 0 .4em}
+  p,li{color:#26424d}
+  code{font-family:'JetBrains Mono',monospace;font-size:.86em;background:rgba(27,110,140,.09);padding:.1em .4em;border-radius:4px;color:var(--teal)}
+  a{color:var(--tealsoft)}
+  table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.9rem}
+  th,td{border:1px solid var(--line);padding:8px 12px;text-align:left}
+  th{background:rgba(27,110,140,.08);font-family:'JetBrains Mono',monospace;font-size:.78rem;text-transform:uppercase}
+  .back{font-family:'JetBrains Mono',monospace;font-size:.7rem;color:var(--tealsoft);text-decoration:none;display:inline-block;margin-bottom:2em}
+  strong{color:var(--ink)}
+</style></head><body><div class="wrap">
+<a class="back" href="index.html">&#8592; volver al visor</a>
+<h1>OBISGap — Metodología</h1>
+<h2>Objetivo</h2>
+<p>OBISGap analiza los gaps de muestreo y la diversidad de la biodiversidad marina
+en Latinoamérica y el Caribe (LAC), replicando y regionalizando la metodología
+de <strong>Saeedi et al. (2026, <em>Nature Communications</em>, doi: 10.1038/s41467-026-73613-z)</strong>,
+que hizo este mismo tipo de análisis a escala global. La idea es traer ese marco
+a una escala regional, con datos actualizados y una resolución espacial más
+fina que permita mirar el detalle de cada país y ecorregión.</p>
+<h2>Región de estudio</h2>
+<p>La región cubre las aguas de los 31 países soberanos de Latinoamérica y el
+Caribe con costa, definidas por sus Zonas Económicas Exclusivas (EEZ) más una
+franja de 500 km de alta mar adyacente — para capturar también el mar más allá
+de la jurisdicción de cada país, que suele ser el peor muestreado. El límite
+geográfico general va desde el Pacífico mexicano y el norte del Caribe hasta
+la Patagonia y el Atlántico Sur, excluyendo explícitamente el dominio antártico
+y subantártico (biogeográfica y políticamente distinto, fuera del alcance del
+estudio).</p>
+<h2>Fuentes de datos</h2>
+<ul>
+<li><strong>OBIS speciesgrids</strong>: producto pre-grillado de OBIS+GBIF, con datos agregados
+  por especie en celdas hexagonales H3 (resolución 7), incluyendo conteo de
+  registros, años de muestreo y taxonomía reconciliada a WoRMS. Es la base para
+  el mapa de cobertura/gaps y las métricas de diversidad en dos dimensiones.</li>
+<li><strong>OBIS occurrence (ocurrencias crudas)</strong>: para el análisis estratificado por
+  profundidad, donde se necesita el campo de profundidad de cada registro
+  (speciesgrids es 2D).</li>
+<li><strong>Marine Regions</strong>: EEZ de cada país, ecorregiones biogeográficas MEOW
+  (Marine Ecoregions of the World), y el producto de alta mar.</li>
+<li><strong>Natural Earth</strong>: línea de costa, para la visualización.</li>
+</ul>
+<h2>Herramientas</h2>
+<p>Todo el pipeline está en <strong>R</strong>, sobre un proyecto reproducible con <code>renv</code>.
+El acceso a los datos se apoya en dos paquetes relativamente nuevos del
+ecosistema OBIS/Marine Regions:</p>
+<ul>
+<li><strong><code>robisdb</code></strong> (iobis): conecta a los productos de OBIS vía DuckDB, permitiendo
+  consultas SQL directas sobre speciesgrids y las ocurrencias crudas sin
+  necesidad de descargar todo el dataset.</li>
+<li><strong><code>mregions2</code></strong>: acceso programático a las capas de Marine Regions (EEZ,
+  MEOW, alta mar), evitando tener que manejar shapefiles a mano.</li>
+</ul>
+<p>El análisis espacial usa <code>sf</code> para geometría, <code>h3jsr</code> para la grilla hexagonal
+H3, y <code>vegan</code> para las métricas de diversidad. La visualización final es una
+aplicación web (MapLibre GL) que consume los resultados en GeoJSON.</p>
+<h2>Grilla espacial</h2>
+<p>La región se divide en celdas hexagonales H3, en tres resoluciones según el
+propósito de cada capa:</p>
+<ul>
+<li><strong>Resolución 4</strong> (~1.770 km²/celda): mapa de cobertura y de gaps, pensado
+  para verse bien a escala continental.</li>
+<li><strong>Resolución 3</strong> (~12.400 km²/celda): métricas de diversidad en 2D, un
+  balance entre resolución espacial y tener suficientes registros por celda.</li>
+<li><strong>Resolución 2</strong> (~86.700 km²/celda): métricas de diversidad por estrato de
+  profundidad, donde las celdas necesitan ser más grandes para acumular
+  registros suficientes (el mar profundo, en particular, tiene muy pocos
+  datos por unidad de área).</li>
+</ul>
+<h2>Taxonomía</h2>
+<p>La riqueza de especies se cuenta siempre por <code>AphiaID</code> (identificador WoRMS),
+nunca por nombre científico, para evitar inflar el conteo por sinónimos.</p>
+<h2>Métricas de diversidad</h2>
+<p>Siguiendo a Saeedi, se calculan seis medidas por celda usando <code>vegan</code>, tomando
+el número de registros como proxy de abundancia de individuos (estándar en
+datos de OBIS/GBIF, donde rara vez hay abundancia real):</p>
+<ul>
+<li><strong>Número de registros</strong> y <strong>número de especies observadas</strong> (riqueza cruda).</li>
+<li><strong>ES50</strong>: riqueza esperada al rarefaccionar todas las celdas a una misma
+  cantidad de individuos (50). Es la métrica central del análisis, porque
+  corrige el sesgo de que las zonas más visitadas por buques/expediciones
+  parecen "más diversas" simplemente por tener más muestreo.</li>
+<li><strong>Chao1</strong> y <strong>ACE</strong>: estimadores de riqueza total a partir de las especies
+  raras en la muestra.</li>
+<li><strong>Índice inverso de Simpson</strong>: diversidad que pondera abundancia relativa.</li>
+</ul>
+<h2>Análisis de gaps</h2>
+<p>El mapa de gaps compara la grilla hexagonal completa de la región (todas las
+celdas posibles dentro de la máscara marina) contra las celdas que efectivamente
+tienen registros en OBIS. Las celdas sin ningún registro son los "gaps" —
+literalmente, zonas donde nadie tomó una muestra de biodiversidad marina.</p>
+<p>Con esta definición, <strong>el 18% del mar de LAC (EEZ + alta mar adyacente) no
+tiene ningún registro de biodiversidad en OBIS</strong>.</p>
+<h2>Gaps por ecorregión biogeográfica (MEOW)</h2>
+<p>Además de la vista jurisdiccional (EEZ), se hizo un análisis por ecorregión
+biogeográfica (MEOW), que agrupa el mar según criterios ecológicos en vez de
+fronteras políticas — más apropiado para comparar diversidad entre zonas con
+ambientes similares. Este análisis mostró que las ecorregiones peor exploradas
+son casi todas islas oceánicas remotas: São Pedro e São Paulo y Trindade/Martin
+Vaz (100% sin explorar), Isla de Pascua (94%) y Fernando de Noronha (91%).</p>
+<p>MEOW cubre solo aguas costeras y de plataforma (hasta ~200 m de profundidad),
+así que se usa específicamente para el estrato somero y para la comparación
+entre ecorregiones; el resto de las capas usa la máscara EEZ+alta mar.</p>
+<h2>Estratificación por profundidad</h2>
+<p>Siguiendo los cortes de Saeedi, cada registro se clasifica en:</p>
+<ul>
+<li><strong>Somero</strong>: 0–200 m</li>
+<li><strong>Mesopelágico</strong>: 200–500 m</li>
+<li><strong>Profundo</strong>: 500–11.000 m</li>
+</ul>
+<p>Para esto se armó una copia local de las ocurrencias crudas de OBIS con su
+profundidad, filtradas a la región de estudio. El resultado más marcado es el
+<strong>gap del mar profundo</strong>: apenas el 2,4% de los registros con profundidad
+corresponden al estrato profundo, frente al 76% del somero — es decir, el mar
+profundo de LAC tiene del orden de 30 veces menos datos que la franja costera,
+pese a representar la mayor parte del volumen oceánico de la región.</p>
+<h2>El visor interactivo</h2>
+<p>Los resultados se exploran en una aplicación web (MapLibre GL, con basemap
+batimétrico) que permite alternar entre las distintas capas —gaps, diversidad
+en 2D, y los tres estratos de profundidad—, cambiar la métrica de color, y
+superponer contornos de EEZ o MEOW según qué pregunta se quiera responder. La
+app incluye un tour guiado para quien la usa por primera vez, y tooltips que
+explican cada métrica en lenguaje simple.</p>
+<h2>Proceso de trabajo</h2>
+<p>El desarrollo fue iterativo: cada capa se validó cruzando resultados con
+consultas independientes a OBIS y comparando contra la literatura de referencia
+(por ejemplo, la propia figura de ecorregiones del paper de MEOW), ajustando
+la definición de las máscaras espaciales a medida que se detectaban casos
+donde el criterio inicial no capturaba bien la realidad de los datos (islas
+oceánicas remotas, límites de la caja de estudio, alcance de MEOW). El detalle
+completo de esas decisiones queda documentado en el repositorio del proyecto
+para quien quiera profundizar en algún punto específico.</p>
+<h2>Diferencias respecto a Saeedi et al.</h2>
+<table>
+<thead>
+<tr>
+<th>Aspecto</th>
+<th>Saeedi (global)</th>
+<th>OBISGap (LAC)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Alcance</td>
+<td>Océano global</td>
+<td>Latinoamérica y el Caribe</td>
+</tr>
+<tr>
+<td>Grilla</td>
+<td>Hexágonos de ~800.000 km²</td>
+<td>H3 multi-resolución (res-2/3/4)</td>
+</tr>
+<tr>
+<td>Chao</td>
+<td>Chao2 (presencia-ausencia)</td>
+<td>Chao1 (abundancia, por disponibilidad del dato)</td>
+</tr>
+<tr>
+<td>Unidad de agregación</td>
+<td>Bandas de 5° de latitud</td>
+<td>Ecorregiones MEOW + EEZ</td>
+</tr>
+<tr>
+<td>Modelado GLM/GAM con predictores ambientales</td>
+<td>Sí</td>
+<td>Pendiente (fase futura)</td>
+</tr>
+</tbody>
+</table>
+<h2>Próximos pasos</h2>
+<ul>
+<li>Incorporar control de calidad de profundidad contra batimetría real (GEBCO).</li>
+<li>Modelado espacial (GLM/GAM) con predictores ambientales de Bio-ORACLE y de
+  impacto humano, replicando la tercera pata del análisis de Saeedi.</li>
+<li>Comparación de aporte entre OBIS y GBIF como fuentes de datos.</li>
+</ul></div></body></html>
