@@ -47,6 +47,16 @@
   .wbtn.primary{background:var(--tealsoft);color:#fff;font-weight:700}.wbtn.ghost{background:transparent;color:var(--tealsoft)}
   .scrim{position:absolute;inset:0;z-index:28;background:rgba(15,32,40,.62);opacity:0;transition:opacity .3s;pointer-events:none}.scrim.on{opacity:1}
   .demo-cue{position:absolute;top:92px;left:50%;transform:translateX(-50%);z-index:32;max-width:min(540px,88vw);background:rgba(23,53,64,.97);color:#eef7f9;border-radius:12px;padding:13px 18px;display:none;align-items:center;gap:14px;box-shadow:0 12px 38px rgba(20,40,50,.4)}
+  .demo-cue{flex-direction:column;align-items:stretch;gap:10px}
+  .cue-top{display:flex;align-items:center;gap:14px}
+  .cue-nav{display:flex;justify-content:space-between;align-items:center;gap:10px}
+  .cue-step{font-family:'JetBrains Mono',monospace;font-size:.62rem;color:#8fd3e0;letter-spacing:.1em}
+  .cue-btns{display:flex;gap:8px}
+  .cue-btn{font-family:'JetBrains Mono',monospace;font-size:.68rem;color:#0f2028;background:#8fd3e0;border:none;border-radius:7px;padding:7px 14px;cursor:pointer;font-weight:700}
+  .cue-btn:hover{background:#a9dfe9}
+  .cue-btn:disabled{opacity:.35;cursor:not-allowed}
+  .cue-btn.ghost{background:transparent;color:#cfe6ec;border:1px solid rgba(255,255,255,.28)}
+  .cue-btn.ghost:hover{background:rgba(255,255,255,.12)}
   .demo-cue.on{display:flex}.cue-txt{font-size:.85rem;line-height:1.45}.cue-txt b{color:#8fd3e0}
   .cue-skip{flex-shrink:0;font-family:'JetBrains Mono',monospace;font-size:.64rem;color:#cfe6ec;background:rgba(255,255,255,.14);border:1px solid rgba(255,255,255,.25);border-radius:6px;padding:6px 10px;cursor:pointer}
   .demo-hi{position:relative;z-index:31;border-radius:10px;padding:8px 10px;margin:-8px -10px;background:#fff;outline:2px solid var(--tealsoft);box-shadow:0 0 0 6px rgba(143,211,224,.9),0 0 26px 10px rgba(143,211,224,.7),0 10px 34px rgba(0,0,0,.45)}
@@ -68,7 +78,17 @@
 </div>
 <div class="zoombar"><button class="zb" id="zin">+</button><button class="zb" id="zout">&#8722;</button><button class="zb r" id="zreset">RESET</button></div>
 <div class="scrim" id="scrim"></div>
-<div class="demo-cue" id="cue"><div class="cue-txt" id="cuetxt"></div><button class="cue-skip" id="cueskip">Saltar &#8250;</button></div>
+<div class="demo-cue" id="cue">
+  <div class="cue-top"><div class="cue-txt" id="cuetxt"></div></div>
+  <div class="cue-nav">
+    <span class="cue-step" id="cuestep"></span>
+    <div class="cue-btns">
+      <button class="cue-btn ghost" id="cueskip">Saltar</button>
+      <button class="cue-btn ghost" id="cueback">&#8592; Atrás</button>
+      <button class="cue-btn" id="cuenext">Siguiente &#8594;</button>
+    </div>
+  </div>
+</div>
 <button class="help" id="help">? C&#243;mo funciona</button>
 <div class="panel">
   <div class="grp"><span class="clabel">1 &#183; Capa de datos</span>
@@ -248,24 +268,43 @@ function scrim(on){document.getElementById('scrim').classList.toggle('on',on);}
 function clearHi(){document.querySelectorAll('.demo-hi').forEach(e=>e.classList.remove('demo-hi'));}
 function hi(sel){clearHi();const el=sel?document.querySelector(sel):null;if(el)el.classList.add('demo-hi');}
 async function ensureShown(k){if(activeGrid!==k)await selectGrid(k);}
-async function runDemo(){if(demoRunning)return;demoRunning=true;demoStop=false;
+const DEMO_STEPS=[
+  {txt:'&#128075; El fondo muestra la <b>batimetría</b> real (plataformas y fosas). En <b>naranja</b>, el mar sin explorar. Arriba, el % total.',hi:'.stats',action:async()=>{await ensureShown('gaps');}},
+  {txt:'Abajo activás <b>capas de datos</b>. Veamos la diversidad del <b>mar profundo</b>…',hi:'#grids',action:async()=>{}},
+  {txt:'En el mar profundo casi todo está gris: apenas hay datos. <b>Ese es el gran gap.</b>',hi:'#legendbox',action:async()=>{await selectGrid('profundo');}},
+  {txt:'Cambiá la <b>métrica</b>. <b>ES50</b> corrige el sesgo por esfuerzo de muestreo.',hi:'#metricbox',action:async()=>{}},
+  {txt:'Sumá <b>contornos</b> (EEZ o ecorregiones). Pasá el cursor por una celda para ver sus datos.',hi:'.tab.ov',action:async()=>{if(!activeOverlay)await toggleOverlay('meow');}},
+  {txt:'Rueda = <b>zoom</b>, arrastrar = <b>mover</b>. &#161;Listo, explorá vos! &#128640;',hi:null,action:async()=>{}}
+];
+let demoStep=0;
+async function goToStep(i){
+  if(i<0||i>=DEMO_STEPS.length)return;
+  demoStep=i;
+  const s=DEMO_STEPS[i];
+  hi(s.hi);cue(s.txt);
+  document.getElementById('cuestep').textContent=(i+1)+' / '+DEMO_STEPS.length;
+  document.getElementById('cueback').disabled=(i===0);
+  document.getElementById('cuenext').textContent=(i===DEMO_STEPS.length-1)?'Listo &#10003;':'Siguiente &#8594;';
+  await s.action();
+}
+async function runDemo(){
+  if(demoRunning)return;demoRunning=true;
   document.getElementById('welcome').classList.remove('on');document.getElementById('help').style.display='none';scrim(true);
-  const S=async(t,ms,s)=>{if(demoStop)throw'stop';hi(s);cue(t);await sleep(ms);};
-  try{await ensureShown('gaps');
-    await S('&#128075; El fondo muestra la <b>batimetría</b> real (plataformas y fosas). En <b>naranja</b>, el mar sin explorar. Arriba, el % total.',5200,'.stats');
-    await S('Abajo activás <b>capas de datos</b>. Veamos la diversidad del <b>mar profundo</b>…',4000,'#grids');
-    if(demoStop)throw'stop';await selectGrid('profundo');
-    await S('En el mar profundo casi todo está gris: apenas hay datos. <b>Ese es el gran gap.</b>',4600,'#legendbox');
-    await S('Cambiá la <b>métrica</b>. <b>ES50</b> corrige el sesgo por esfuerzo de muestreo.',4200,'#metricbox');
-    if(demoStop)throw'stop';await toggleOverlay('meow');
-    await S('Sumá <b>contornos</b> (EEZ o ecorregiones). Pasá el cursor por una celda para ver sus datos.',4600,'.tab.ov');
-    await S('Rueda = <b>zoom</b>, arrastrar = <b>mover</b>. &#161;Listo, explorá vos! &#128640;',4200,null);
-    if(activeOverlay)await toggleOverlay(activeOverlay);await ensureShown('gaps');
-  }catch(e){}clearHi();hideCue();scrim(false);demoRunning=false;document.getElementById('help').style.display='flex';}
-function stopDemo(){if(demoRunning)demoStop=true;}
+  await goToStep(0);
+}
+function endDemo(){
+  clearHi();hideCue();scrim(false);demoRunning=false;
+  document.getElementById('help').style.display='flex';
+  if(activeOverlay)toggleOverlay(activeOverlay);
+  ensureShown('gaps');
+}
 document.getElementById('wstart').onclick=()=>runDemo();
 document.getElementById('wskip').onclick=()=>document.getElementById('welcome').classList.remove('on');
-document.getElementById('cueskip').onclick=stopDemo;document.getElementById('help').onclick=()=>runDemo();
+document.getElementById('cueskip').onclick=endDemo;
+document.getElementById('cueback').onclick=()=>{if(demoStep>0)goToStep(demoStep-1);};
+document.getElementById('cuenext').onclick=()=>{if(demoStep<DEMO_STEPS.length-1)goToStep(demoStep+1);else endDemo();};
+document.getElementById('help').onclick=()=>runDemo();
+function stopDemo(){if(demoRunning)endDemo();}
 document.querySelector('.panel').addEventListener('pointerdown',stopDemo,true);
 map.on('mousedown',stopDemo);map.on('wheel',stopDemo);
 }
