@@ -284,7 +284,7 @@ async function goToStep(i){
   hi(s.hi);cue(s.txt);
   document.getElementById('cuestep').textContent=(i+1)+' / '+DEMO_STEPS.length;
   document.getElementById('cueback').disabled=(i===0);
-  document.getElementById('cuenext').textContent=(i===DEMO_STEPS.length-1)?'Listo &#10003;':'Siguiente &#8594;';
+  document.getElementById('cuenext').innerHTML=(i===DEMO_STEPS.length-1)?'Listo &#10003;':'Siguiente &#8594;';
   await s.action();
 }
 async function runDemo(){
